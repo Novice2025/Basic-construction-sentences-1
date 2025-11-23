@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Sentence Correction for Brazilian Students</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f0f4f8; /* Light blue background */
+        }
+        /* CARD SIZE INCREASED HERE */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 650px; /* INCREASED MAX WIDTH for longer sentences */
+            height: 420px; /* INCREASED HEIGHT to accommodate explanations */
+            margin: auto;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55); /* More playful spring transition */
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 1.5rem;
+            border: 5px solid;
+            cursor: pointer;
+        }
+        /* FRONT CARD STYLES (Question) */
+        .card-front {
+            background: linear-gradient(145deg, #ffffff, #f0f0ff);
+            border-color: #6d28d9; /* Violet 700 */
+        }
+        .front-title {
+            color: #6d28d9; /* Violet */
+            font-weight: 800;
+        }
+        .card-front .card-text-main {
+            font-size: 1.8rem;
+            font-weight: 900; /* Ultra bold */
+            color: #1f2937; /* Dark Gray */
+            min-height: 80px; /* Ensure space for typing */
+        }
+
+        /* BACK CARD STYLES (Correction & Explanation) */
+        .card-back {
+            /* Alterado para um radial gradient para mais profundidade */
+            background: radial-gradient(circle at top left, #10b981 0%, #059969 100%); /* Emerald Gradient */
+            color: white;
+            transform: rotateY(180deg);
+            border-color: #fcd34d; /* Amber 300 - Contrast Border */
+        }
+        .back-title {
+            color: #fcd34d; /* Amber */
+            font-weight: 800;
+        }
+        
+        /* EFEITO 1: Resposta Principal (Correction) - Sombra e Pop */
+        .card-back .card-text-main {
+            color: #f0fdf4; /* Light text for Correction */
+            font-size: 2.1rem; /* Slightly larger */
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(252, 211, 77, 0.5); /* Shadow and Glow */
+            transform: scale(1); /* Initial state for animation */
+            transition: transform 0.2s ease-out;
+        }
+        /* EFEITO DE ENTRADA do texto da correção - Usado na função flipCard */
+        .card-back.show-correction .card-text-main {
+             transform: scale(1.05);
+        }
+        
+        /* --- HIGHLY VISIBLE EXPLANATION SECTION --- */
+        .explanation {
+            margin-top: 1.5rem; /* Increased separation */
+            padding: 1.25rem 1rem; /* Increased padding */
+            border-top: 3px solid rgba(255, 255, 255, 0.5); /* Thicker, more visible separator */
+            font-size: 1.05rem; /* Slightly larger body text */
+            font-weight: 500;
+            text-align: left;
+            width: 100%;
+            color: #e0f2f1; /* Lighter shade of text for explanation body */
+            line-height: 1.4;
+            /* EFEITO 2: Fundo Suave para a Explicação */
+            background-color: rgba(0, 0, 0, 0.2); /* Semi-transparent dark background */
+            border-radius: 0.75rem;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            /* Important: Allow text to wrap and use max height on mobile */
+            overflow-y: auto; 
+        }
+        
+        /* EFEITO 3: Destaque de Palavras-Chave dentro da Explicação */
+        .explanation strong {
+            color: #fef08a; /* Yellow/Amber for keywords */
+            font-weight: 900;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+        
+        /* EFEITO 4: Título da Explicação */
+        .explanation .font-bold {
+            /* Targeting the 'ERRO COMUM E EXPLICAÇÃO' title */
+            display: block;
+            font-size: 1.25rem; /* Significantly larger title */
+            font-weight: 900; /* Ultra bold */
+            color: #fef08a; /* Stronger yellow/amber for high contrast */
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid #fef08a; /* Underline for title */
+            animation: pulse 1.5s infinite; /* Add subtle animation */
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.01); opacity: 0.95; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        /* --- END HIGHLY VISIBLE EXPLANATION SECTION --- */
+
+        /* Typewriter Cursor Effect */
+        .typewriter-cursor {
+            border-right: 2px solid currentColor;
+            animation: blink 0.7s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: currentColor; }
+        }
+
+        /* General Navigation */
+        .navigation button {
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .navigation button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 10px rgba(0, 0, 0, 0.2);
+        }
+        .navigation button:disabled {
+            opacity: 0.4;
+            transform: none;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-violet-700">
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-violet-600 to-indigo-500">
+                    English Builder: Correção de Sentenças
+                </span>
+            </h1>
+            <p class="text-gray-600 mt-2">
+                Pratique a construção de frases com feedback visual aprimorado.
+            </p>
+            <p id="card-counter" class="text-xl font-black text-emerald-600 mt-4">
+                Card 1 of 56
+            </p>
+        </header>
+
+        <!-- FLASHCARD COMPONENT -->
+        <div class="flashcard-container">
+            <div id="flashcard" class="flashcard">
+                <div id="card-front" class="card-face card-front shadow-lg">
+                    <p class="text-lg front-title mb-4">SITUAÇÃO / IDEIA (EM PORTUGUÊS):</p>
+                    <p class="card-text-main" id="front-text"></p>
+                </div>
+                <div id="card-back" class="card-face card-back shadow-lg">
+                    <p class="text-lg back-title mb-3">CORREÇÃO EM INGLÊS:</p>
+                    <p class="card-text-main" id="back-text"></p>
+                    <div class="explanation">
+                        <!-- TÍTULO DESTAQUE AGORA É MAIOR E MAIS CHAMATIVO -->
+                        <p class="font-bold mb-1 mt-3">ERRO COMUM E EXPLICAÇÃO:</p>
+                        <p id="explanation-text" class="font-normal"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVIGATION CONTROLS -->
+        <div class="navigation flex flex-col sm:flex-row justify-center items-center gap-4 mt-12">
+            <button id="prev-btn" class="w-full sm:w-auto px-6 py-3 bg-indigo-500 text-white font-bold rounded-xl hover:bg-indigo-600 transition">
+                &larr; Anterior
+            </button>
+            <button id="flip-btn" class="w-full sm:w-auto px-10 py-4 bg-yellow-400 text-gray-900 font-extrabold rounded-xl shadow-2xl hover:bg-yellow-500 transition transform hover:scale-105">
+                Virar Cartão
+            </button>
+            <button id="next-btn" class="w-full sm:w-auto px-6 py-3 bg-violet-600 text-white font-bold rounded-xl hover:bg-violet-700 transition">
+                Próximo &rarr;
+            </button>
+        </div>
+
+    </div>
+
+    <footer class="mt-12 text-center text-gray-500 text-sm">
+        Created by Daby @2025
+    </footer>
+
+    <script>
+        // Array expandido de flashcards (56 total)
+        const flashcards = [
+            // --- FOCUS 1: TO BE for States (Fome, Frio, Sede, Sono) ---
+            {
+                "front": "Como você diria: 'Eu estou com fome.' (Regra Geral)",
+                "back": "I am hungry.",
+                "explanation": "Erro Comum: 'I am with hunger' ou 'I have hunger'. Para estados e sentimentos (fome, frio, sono, sede, calor), use o verbo **'To Be'** (ser/estar) + adjetivo, e não 'To Have'."
+            },
+            {
+                "front": "Como se diz: 'Estou com frio.' (Apenas a sensação térmica)",
+                "back": "I am cold.",
+                "explanation": "Aplica a regra: Use **'To Be'** (I am) para estados e sensações. Não use 'I have cold'. O 'cold' aqui é um adjetivo (frio)."
+            },
+            {
+                "front": "Como se diz: 'Estou com um resfriado.' (A doença)",
+                "back": "I have a cold.",
+                "explanation": "Erro Comum: 'I am a cold'. Use **'To Have A Cold'** (ter um resfriado/gripe) pois é uma **DOENÇA** (substantivo contável), e não um estado/sensação. Note a presença do artigo **'A'** antes de 'cold'."
+            },
+            {
+                "front": "Como se diz: 'Estou com sede.'",
+                "back": "I am thirsty.",
+                "explanation": "Aplica a regra: Use **'To Be'** (I am) para estados e sensações. Não use 'I have thirst'."
+            },
+            {
+                "front": "Como se diz: 'Estou com sono.'",
+                "back": "I am sleepy.",
+                "explanation": "Aplica a regra: Use **'To Be'** (I am) para estados e sensações. Não use 'I have sleep'."
+            },
+            
+            // --- FOCUS 2: AGE (To Be) ---
+            {
+                "front": "Como você diria: 'Eu tenho 30 anos.' (Regra Geral)",
+                "back": "I am 30 years old.",
+                "explanation": "Erro Comum: 'I have 30 years'. A idade em Inglês é um estado ('eu sou 30 anos velho'). Use sempre o verbo **'To Be'**."
+            },
+            {
+                "front": "Como se pergunta: 'Quantos anos você tem?'",
+                "back": "How old are you?",
+                "explanation": "Use a estrutura com **'To Be'**. A tradução literal 'How many years do you have?' está incorreta."
+            },
+            {
+                "front": "Como se diz: 'Ele tem 50 anos.'",
+                "back": "He is 50 years old.",
+                "explanation": "Aplica a regra: Use **'To Be'** ('He is') para a idade de terceiros."
+            },
+
+            // --- FOCUS 3: Preposition FOR (Recipient/Purpose) ---
+            {
+                "front": "Como você diria: 'Essa é uma boa decisão para jovens.' (Regra Geral)",
+                "back": "That's a good / wise decision for young people.",
+                "explanation": "Erro Comum: '...to young people'. Para indicar o destinatário ou o propósito ('para' alguém/algo), use a preposição **'FOR'**."
+            },
+            {
+                "front": "Como se diz: 'Este presente é para você.'",
+                "back": "This gift is for you.",
+                "explanation": "Use **'FOR'** para indicar o beneficiário/destinatário do presente. Não use 'to'."
+            },
+            {
+                "front": "Como se diz: 'Eu estou trabalhando para uma grande empresa.'",
+                "back": "I am working for a large company.",
+                "explanation": "Erro Comum: '...for a big company'. Embora 'big' seja aceito, use **'LARGE'** ou **'MAJOR'** para descrever o tamanho ou a importância de uma empresa em contextos de negócios ou formal. A preposição correta é **'FOR'**."
+            },
+
+            // --- FOCUS 4: Auxiliaries DO/DOES (Simple Present Qs) ---
+            {
+                "front": "Como transformar em pergunta: 'Eu tenho uma pergunta?' (Pedindo Permissão)",
+                "back": "May I ask a question? / Quick question, please!",
+                "explanation": "Erro Comum: **'Am I have a question?'** ou **'I have a doubt'**. Você **NUNCA** pode misturar o auxiliar **'To Be'** ('Am I') com o verbo principal **'To Have'** ('have'). Além disso, a palavra **'DOUBT'** significa **'dúvida/incerteza'** (ex: *I doubt he will come* - Eu duvido que ele virá).",
+            },
+            {
+                "front": "Como se pergunta: 'Ele gosta de pizza?'",
+                "back": "Does he like pizza?",
+                "explanation": "Use **'DOES'** com a terceira pessoa do singular (He, She, It). O verbo principal ('like') volta para a forma base."
+            },
+            {
+                "front": "Como se pergunta: 'Vocês falam Inglês?'",
+                "back": "Do you speak English?",
+                "explanation": "Use **'DO'** com os demais pronomes (I, You, We, They)."
+            },
+
+            // --- FOCUS 5: Single Negation & Verb Forms ---
+            {
+                "front": "Como corrigir: 'A sociedade não terá problemas para aprender.' (Regra Geral)",
+                "back": "Society will not have problems learning.",
+                "explanation": "Erro Comum: '...will don't have problems to learning'. Evite a **dupla negação** ('will not' já é suficiente). Além disso, após o substantivo 'problems', o verbo geralmente vai no gerúndio (**-ING**)."
+            },
+            {
+                "front": "Como se diz: 'Eu não estou pronto.' (Sem dupla negação)",
+                "back": "I am not ready.",
+                "explanation": "O auxiliar **'To Be'** já é negativo. Não tente usar 'Don't' ou 'Didn't' junto com ele."
+            },
+            {
+                "front": "Como se diz: 'Eu gosto de ler.'",
+                "back": "I enjoy reading.",
+                "explanation": "Após certos verbos (**enjoy**, stop, finish, mind), o verbo seguinte vai no **gerúndio (-ING)**. Não use 'I enjoy to read'."
+            },
+
+            // --- FOCUS 6: Adverb Placement (Frequency/Intensity) ---
+            {
+                "front": "Como você diria: 'Ele realmente gosta de chocolate.' (Regra Geral)",
+                "back": "He really likes chocolate.",
+                "explanation": "Erro Comum: 'He likes really chocolate'. Advérbios de intensidade (**'really'**) ou frequência ('always', 'never') geralmente vêm **antes** do verbo principal."
+            },
+            {
+                "front": "Como se diz: 'Eu sempre vou para o trabalho.'",
+                "back": "I always go to work.",
+                "explanation": "O advérbio **'always'** (sempre) fica entre o sujeito ('I') e o verbo ('go')."
+            },
+            {
+                "front": "Como se diz: 'Ela quase nunca visita.'",
+                "back": "She hardly ever visits.",
+                "explanation": "O advérbio composto **'hardly ever'** (quase nunca) também fica antes do verbo principal."
+            },
+
+            // --- FOCUS 7: TO LEAVE (Sair/Abandonar) ---
+            {
+                "front": "Como dizer que você vai realmente pedir demissão da empresa?",
+                "back": "I'm really going to leave the company.",
+                "explanation": "Erro Comum: 'I go to let/leave at the company'. 'Deixar' no sentido de sair ou abandonar é **'TO LEAVE'**. O futuro imediato é 'I'm going to'."
+            },
+            {
+                "front": "Como se diz: 'Eu deixei as chaves na mesa.'",
+                "back": "I left the keys on the table.",
+                "explanation": "'Deixar' (colocar algo em algum lugar e sair) é **'TO LEAVE'**. Use o passado 'LEFT'."
+            },
+
+            // --- FOCUS 8: TO STAY (Ficar/Permanecer) & AT (Local) ---
+            {
+                "front": "Como dizer que você vai realmente ficar na empresa?",
+                "back": "I'm really going to stay at the company.",
+                "explanation": "Erro Comum: 'I go to let/leave at the company'. 'Ficar/Permanecer' em um local é **'TO STAY'**. A preposição correta para o local de trabalho é **'AT'**."
+            },
+            {
+                "front": "Como se diz: 'Eu quero ficar em casa hoje.'",
+                "back": "I want to stay home tonight.",
+                "explanation": "'Ficar' no sentido de permanecer é **'TO STAY'**. 'Home' geralmente não precisa de preposição como 'at' ou 'in' quando usado com 'stay'."
+            },
+            {
+                "front": "Como se diz: 'Eu fiquei com meus amigos.'",
+                "back": "I stayed with my friends.",
+                "explanation": "Para companhia, 'ficar com' é traduzido literalmente como **'stayed with'**."
+            },
+
+            // --- FOCUS 9: TO AGREE (Concordar) & Conjugation ---
+            {
+                "front": "Como você diz: 'Eu concordo com os cinco pontos que ela falou no vídeo.' (Regra Geral)",
+                "back": "I agree with the five points she mentioned in the video.",
+                "explanation": "Erro Comum: 'I agrees with...' O verbo **'To Agree'** é simples ('I agree'). Lembre-se da conjugação correta e que 'agree with' é a expressão padrão para concordar com algo ou alguém."
+            },
+            {
+                "front": "Como se diz: 'Ela concorda com o plano.'",
+                "back": "She agrees with the plan.",
+                "explanation": "No Presente Simples, a 3ª pessoa do singular (He, She, It) deve ter o **'S'** no final do verbo (**'agrees'**)."
+            },
+            {
+                "front": "Como se diz: 'Nós concordamos sobre o preço.'",
+                "back": "We agreed on the price.",
+                "explanation": "Quando concordamos *sobre* um tópico, usa-se a preposição **'ON'**."
+            },
+
+            // --- FOCUS 10: Present Continuous for Future (Agendado) ---
+            {
+                "front": "Como se pergunta: 'Nós estamos indo neste final de semana?' (Regra Geral)",
+                "back": "Are we going this weekend?",
+                "explanation": "Erro Comum: 'We are go this weekend?'. O **Presente Contínuo** ('To Be' + -ING) é usado para falar de planos futuros já agendados. Para pergunta, inverta: 'Are we...'"
+            },
+            {
+                "front": "Como se diz: 'Eu vou encontrá-lo amanhã.' (Plano Agendado)",
+                "back": "I am meeting him tomorrow.",
+                "explanation": "É mais comum usar o **Presente Contínuo** para planos concretos no futuro próximo do que o Simple Future ('I will meet...')."
+            },
+            {
+                "front": "Como se pergunta: 'O que você vai fazer esta noite?'",
+                "back": "What are you doing tonight?",
+                "explanation": "Aplica a regra: 'What' + 'are' + 'you' + 'doing'."
+            },
+
+            // --- FOCUS 11: Good AT ---
+            {
+                "front": "Como você diz: 'Eu sou bom em matemática.' (Regra Geral)",
+                "back": "I am good at math.",
+                "explanation": "Erro Comum: 'I am good in math'. A expressão correta para indicar proficiência ou habilidade em algo é **'Good AT'** (bom em), e não 'Good IN'."
+            },
+            {
+                "front": "Como se diz: 'Ele é bom em correr.'",
+                "back": "He is good at running.",
+                "explanation": "Aplica a regra: **'Good AT'**. O verbo que segue a preposição **'at'** deve ir no **gerúndio (-ING)**."
+            },
+            {
+                "front": "Como se diz: 'Ela é talentosa em desenhar.'",
+                "back": "She is talented at drawing.",
+                "explanation": "A mesma regra de **'Good AT'** se aplica a sinônimos, como **'Talented AT'**."
+            },
+
+            // --- FOCUS 12: LEND vs BORROW ---
+            {
+                "front": "Como você pede dinheiro emprestado a alguém? (Você Recebe)",
+                "back": "Can I borrow some money?",
+                "explanation": "Erro Comum: 'Can I lend some money?'. **'To BORROW'** significa 'pegar emprestado' (você recebe algo). **'To LEND'** significa 'emprestar' (você cede algo)."
+            },
+            {
+                "front": "Como você pede a alguém: 'Você pode me emprestar o carro?' (Você Cede)",
+                "back": "Can you lend me your car?",
+                "explanation": "Use **'To LEND'** (emprestar) quando você está pedindo à pessoa que ceda algo a você."
+            },
+            {
+                "front": "Como se diz: 'Eu peguei emprestado o livro dele.'",
+                "back": "I borrowed his book.",
+                "explanation": "Aplica a regra: **'borrow'** porque você recebeu o livro."
+            },
+
+            // --- FOCUS 13: Single Negation & Verb Forms ---
+            {
+                "front": "Como você diz: 'Eu não comprei nada.' (Regra Geral)",
+                "back": "I didn't buy anything.",
+                "explanation": "Erro Comum: 'I didn't buy nothing'. O Inglês permite apenas **uma negação** por frase. Se você usa o auxiliar negativo **'didn't'**, você deve usar **'anything'** (e não 'nothing')."
+            },
+            {
+                "front": "Como se diz: 'Ninguém apareceu.'",
+                "back": "Nobody showed up.",
+                "explanation": "Se você usar o sujeito negativo **'Nobody'** (Ninguém), o verbo ('showed up') deve ser **positivo**. Evite: 'Nobody didn't show up'."
+            },
+            {
+                "front": "Como se diz: 'Eu mal o conheço.'",
+                "back": "I hardly know him.",
+                "explanation": "Advérbios como **'Hardly'** (mal, quase nunca) já carregam um sentido negativo e não exigem **'don't'**."
+            },
+
+            // --- FOCUS 14: Modals (Must vs Have to) ---
+            {
+                "front": "Como você diz: 'Eu tenho que ligar para o meu chefe.' (Regra Geral)",
+                "back": "I have to call my boss.",
+                "explanation": "Erro Comum: 'I must to call my boss' ou 'I have call my boss'. O modal **'MUST' NUNCA** é seguido de **'TO'**. Já a estrutura **'HAVE TO'** sempre exige o **'TO'**."
+            },
+            {
+                "front": "Como se diz: 'Você deve ser pontual.' (Com o modal 'must')",
+                "back": "You must be on time.",
+                "explanation": "**'MUST'** é sempre seguido pelo verbo na forma base, sem **'TO'**."
+            },
+            {
+                "front": "Como se diz: 'Você não precisa vir.'",
+                "back": "You don't have to come.",
+                "explanation": "A negação de **'have to'** é **'don't/doesn't have to'** (não precisar). **'Must not'** significa proibição."
+            },
+
+            // --- FOCUS 15: Question Word Order (Inversion) ---
+            {
+                "front": "Como você diz: 'O que você está pensando?' (Regra Geral)",
+                "back": "What are you thinking?",
+                "explanation": "Erro Comum: 'What you are thinking?'. Em perguntas (mesmo com 'Wh-words'), o **verbo auxiliar** ('To Be', 'Do', 'Does') vem **antes** do sujeito."
+            },
+            {
+                "front": "Como se pergunta: 'Onde você mora?'",
+                "back": "Where do you live?",
+                "explanation": "Aplica a regra: **'Where'** + auxiliar **'Do'** + sujeito 'you' + verbo 'live'."
+            },
+            {
+                "front": "Como se pergunta: 'Quem é ele?'",
+                "back": "Who is he?",
+                "explanation": "Mesmo com o **'To Be'**, a inversão é necessária: 'Who' + **'is'** + 'he'."
+            },
+
+            // --- FOCUS 16: TO GET (Providenciar/Trazer) vs TO GIVE (Dar/Entregar) ---
+            {
+                "front": "Como você diz: 'Eu vou dar um presente para ela.' (No sentido de comprar/levar)",
+                "back": "I will get her a gift.",
+                "explanation": "Erro Comum: 'I will give a gift to her'. No contexto de providenciar ou comprar, **'TO GET'** (conseguir/trazer) soa mais natural e direto que **'TO GIVE'** (dar/entregar)."
+            },
+            {
+                "front": "Como se diz: 'Você pode me trazer um café?'",
+                "back": "Can you get me a coffee?",
+                "explanation": "Use **'TO GET'** (conseguir/trazer), e não 'Can you bring me...' (a menos que a pessoa já tenha o café em mãos)."
+            },
+            {
+                "front": "Como se diz: 'Ele me deu um abraço.'",
+                "back": "He gave me a hug.",
+                "explanation": "Para entrega física ou gesto, **'TO GIVE'** (dar) é o verbo correto."
+            },
+
+            // --- FOCUS 17: OTHER vs ANOTHER ---
+            {
+                "front": "Como você diz: 'Outros problemas são sérios.' (Regra Geral)",
+                "back": "Other problems are serious.",
+                "explanation": "Erro Comum: 'Another problems are serious.'. **'ANOTHER'** é usado apenas para substantivos contáveis no **SINGULAR** ('another problem'). Use **'OTHER'** para substantivos no **PLURAL** ('other problems')."
+            },
+            {
+                "front": "Como se diz: 'Eu preciso de outra chance.'",
+                "back": "I need another chance.",
+                "explanation": "'Chance' é singular, então use **'ANOTHER'** (uma outra)."
+            },
+            {
+                "front": "Como se pergunta: 'Onde estão as outras pessoas?'",
+                "back": "Where are the other people?",
+                "explanation": "**'People'** (pessoas) é plural, então use **'OTHER'**."
+            },
+
+            // --- FOCUS 18: VERY vs MUCH ---
+            {
+                "front": "Como você diria: 'Ela está muito triste.' (Regra Geral)",
+                "back": "She is very sad.",
+                "explanation": "Erro Comum: 'She is much sad.'. Use **'VERY'** (muito) para intensificar **ADJETIVOS** ('sad') e ADVÉRBIOS ('quickly'). **'MUCH'** é usado para intensificar **VERBOS** ('like it much') ou em comparativos ('much better')."
+            },
+            {
+                "front": "Como se diz: 'Este livro é muito interessante.'",
+                "back": "This book is very interesting.",
+                "explanation": "**'Interesting'** é um adjetivo, então use **'VERY'**."
+            },
+            {
+                "front": "Como se diz: 'Você se preocupa demais.'",
+                "back": "You worry too much.",
+                "explanation": "Use **'MUCH'** para intensificar o verbo **'worry'** (preocupar)."
+            },
+
+            // --- FOCUS 19: TO MAKE vs TO DO (Ação vs Criação) ---
+            {
+                "front": "Como você diz: 'Eu preciso tomar uma decisão.' (Regra Geral)",
+                "back": "I need to make a decision.",
+                "explanation": "Erro Comum: 'I need to do a decision'. **'MAKE'** é usado para **criação, planejamento ou resultado** (e.g., make a decision, make a plan, make a cake). **'DO'** é para **ações, tarefas ou atividades** (e.g., do homework, do the dishes)."
+            },
+            {
+                "front": "Como se diz: 'Eu fiz minha lição de casa.'",
+                "back": "I did my homework.",
+                "explanation": "**'DO'** no passado (**did**) é usado para tarefas/obrigações. Não use 'I made my homework'."
+            },
+            {
+                "front": "Como se diz: 'Ele cometeu um erro grave.'",
+                "back": "He made a big mistake.",
+                "explanation": "Aplica a regra: 'Cometer/Fazer um erro' é sempre **'MAKE A MISTAKE'**."
+            },
+            {
+                "front": "Como se diz: 'Eu tenho muito trabalho a fazer.'",
+                "back": "I have a lot of work to do.",
+                "explanation": "**'DO'** para a atividade geral de trabalho. Não use 'to make'."
+            },
+
+            // --- FOCUS 20: Preposition IN vs ON (Localização) ---
+            {
+                "front": "Como você diz: 'O livro está na mesa.' (Regra Geral)",
+                "back": "The book is on the table.",
+                "explanation": "Erro Comum: 'The book is in the table'. Use **'ON'** para indicar que algo está **sobre** uma superfície (mesa, chão, parede). Use **'IN'** para indicar que algo está **dentro** de um recipiente (caixa, sala, país)."
+            },
+            {
+                "front": "Como se diz: 'Nós estamos na sala de reunião.'",
+                "back": "We are in the meeting room.",
+                "explanation": "Aplica a regra: **'IN'** para locais que te cercam (sala, prédio, carro, cidade)."
+            },
+            {
+                "front": "Como se diz: 'Eu moro na Avenida Paulista.'",
+                "back": "I live on Paulista Avenue.",
+                "explanation": "Use **'ON'** para ruas e avenidas, pois o local é entendido como estando **sobre a linha** da via. Use 'AT' para endereços específicos."
+            },
+            {
+                "front": "Como se diz: 'Você pode ver isso no meu computador (tela).'?",
+                "back": "You can see it on my computer.",
+                "explanation": "Informação exibida em uma tela (computador, celular, TV) usa a preposição **'ON'**."
+            },
+
+            // --- FOCUS 21: TO SPEAK vs TO TALK (Formalidade e Direção) ---
+            {
+                "front": "Como você diz: 'Eu preciso falar com você sobre o projeto.' (Foco na interação)",
+                "back": "I need to talk to you about the project.",
+                "explanation": "Erro Comum: 'I need to speak you...'. **'TO TALK'** é geralmente usado em contextos **informais** ou para focar na interação **(talk to/with)**. **'TO SPEAK'** é mais formal ou foca na **capacidade** (speak English) ou **discurso** (speak about politics)."
+            },
+            {
+                "front": "Como se diz: 'O presidente vai discursar na conferência.'",
+                "back": "The president will speak at the conference.",
+                "explanation": "**'TO SPEAK'** é usado para discursos públicos ou situações mais formais."
+            },
+            {
+                "front": "Como se diz: 'Eles estão conversando no telefone.'",
+                "back": "They are talking on the phone.",
+                "explanation": "Aplica a regra: **'TO TALK'** para conversas informais e bilaterais."
+            },
+            {
+                "front": "Como se diz: 'Você fala Japonês?'",
+                "back": "Do you speak Japanese?",
+                "explanation": "**'TO SPEAK'** é sempre usado para a capacidade de falar uma língua."
+            },
+
+            // --- FOCUS 22: TOO vs VERY (Quantificação e Excesso) ---
+            {
+                "front": "Como você diz: 'O café está muito quente (demais, insuportável).'",
+                "back": "The coffee is too hot.",
+                "explanation": "Erro Comum: 'The coffee is very hot'. Use **'TOO'** para indicar **EXCESSO** (mais do que o desejado, excessivamente). Use **'VERY'** para simples **intensidade** (muito, mas aceitável)."
+            },
+            {
+                "front": "Como se diz: 'Eu estou muito feliz por você.'",
+                "back": "I am very happy for you.",
+                "explanation": "Aplica a regra: **'VERY'** para intensidade positiva ou neutra. Não use 'I am too happy' (que implicaria um excesso estranho)."
+            },
+            {
+                "front": "Como se diz: 'Essa camisa é muito grande (demais para mim).'",
+                "back": "This shirt is too big.",
+                "explanation": "Aplica a regra: **'TOO'** para o excesso que causa um problema (neste caso, o tamanho é excessivo)."
+            },
+            {
+                "front": "Como se diz: 'Você está falando muito rápido.'",
+                "back": "You are speaking too quickly.",
+                "explanation": "Aplica a regra: **'TOO'** para indicar que a velocidade é **excessiva**."
+            },
+
+            // --- FOCUS 23: THERE IS/ARE (Existência) ---
+            {
+                "front": "Como você diz: 'Tem um problema aqui.' (Regra Geral)",
+                "back": "There is a problem here.",
+                "explanation": "Erro Comum: 'Have a problem here'. Para indicar a **existência** de algo ('há', 'tem'), use **'THERE IS'** (singular) ou **'THERE ARE'** (plural), e **NUNCA** o verbo 'To Have' (que significa posse)."
+            },
+            {
+                "front": "Como se pergunta: 'Há muitas pessoas na fila?'",
+                "back": "Are there many people in the line?",
+                "explanation": "Aplica a regra: Para perguntas, inverta a ordem (**'Are there...'**). Use **'ARE'** porque 'people' (pessoas) é plural."
+            },
+            {
+                "front": "Como se diz: 'Havia apenas uma opção.' (Passado)",
+                "back": "There was only one option.",
+                "explanation": "Aplica a regra: Use o passado de 'To Be' (**'WAS'** ou **'WERE'**), mantendo a estrutura 'There...'."
+            },
+
+            // --- FOCUS 24: Preposition WITH (Instrumento) ---
+            {
+                "front": "Como você diz: 'Eu escrevi a carta com uma caneta.' (Regra Geral)",
+                "back": "I wrote the letter with a pen.",
+                "explanation": "Erro Comum: 'I wrote the letter of a pen'. Para indicar o **INSTRUMENTO** ou a ferramenta utilizada para realizar uma ação ('com' o quê), use a preposição **'WITH'**."
+            },
+            {
+                "front": "Como se diz: 'Ele cortou o bolo com uma faca.'",
+                "back": "He cut the cake with a knife.",
+                "explanation": "Aplica a regra: **'WITH'** para o instrumento."
+            },
+            {
+                "front": "Como se diz: 'O quadro foi pintado com tinta a óleo.'",
+                "back": "The painting was painted with oil paint.",
+                "explanation": "Aplica a regra: **'WITH'** para a substância usada como ferramenta."
+            },
+
+            // --- FOCUS 25: Present Perfect (Experiência/Tempo Não Definido) ---
+            {
+                "front": "Como você diz: 'Eu nunca estive em Nova York.' (Experiência de vida)",
+                "back": "I have never been to New York.",
+                "explanation": "Erro Comum: 'I never went to New York'. O **Present Perfect** (**have + verbo no particípio**) é usado para falar de experiências de vida ou ações em um **tempo não definido**. 'I went...' é para um evento específico no passado (Simple Past)."
+            },
+            {
+                "front": "Como se diz: 'Nós já terminamos o projeto.' (Ação recente com resultado no presente)",
+                "back": "We have already finished the project.",
+                "explanation": "Use **'HAVE FINISHED'** para enfatizar que a ação (terminar) está completa e o resultado é relevante agora."
+            },
+            {
+                "front": "Como se pergunta: 'Você já viu este filme?'",
+                "back": "Have you seen this movie before?",
+                "explanation": "Aplica a regra: O **Present Perfect** é o tempo verbal correto para perguntar sobre experiências."
+            }
+        ];
+
+        let currentCardIndex = 0;
+        const totalCards = flashcards.length;
+
+        // DOM elements
+        const flashcardElement = document.getElementById('flashcard');
+        const cardBackElement = document.getElementById('card-back'); // Pegando o elemento do verso para efeitos
+        const frontTextElement = document.getElementById('front-text');
+        const backTextElement = document.getElementById('back-text');
+        const explanationElement = document.getElementById('explanation-text');
+        const cardCounterElement = document.getElementById('card-counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const flipBtn = document.getElementById('flip-btn');
+
+        // --- Typing Effect Function ---
+        let typingTimeout;
+
+        function typeText(elementId, text, speed = 35) {
+            clearTimeout(typingTimeout);
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<span id="${elementId}-typed"></span><span class="typewriter-cursor"></span>`;
+            const typedSpan = document.getElementById(`${elementId}-typed`);
+            
+            let i = 0;
+            const typing = () => {
+                if (i < text.length) {
+                    typedSpan.textContent += text.charAt(i);
+                    i++;
+                    typingTimeout = setTimeout(typing, speed);
+                } else {
+                    // Remove cursor when typing is done
+                    const cursor = element.querySelector('.typewriter-cursor');
+                    if(cursor) cursor.remove();
+                    
+                    // Adicionar classe para efeito de pop na correção (se for o back-text)
+                    if (elementId === 'back-text') {
+                        cardBackElement.classList.add('show-correction');
+                    }
+                }
+            };
+            typing();
+        }
+        
+        // Function to instantly set text (for instant reveal)
+        function instantSetText(elementId, text) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = text; // Usando innerHTML para suportar tags strong na explicação
+        }
+
+        // --- Functions ---
+
+        function updateCardDisplay() {
+            clearTimeout(typingTimeout);
+            const card = flashcards[currentCardIndex];
+            
+            // Clear all text immediately
+            instantSetText('front-text', '');
+            instantSetText('back-text', '');
+            instantSetText('explanation-text', '');
+            
+            // Remove classes and ensure card is unflipped before updating content
+            flashcardElement.classList.remove('flipped');
+            cardBackElement.classList.remove('show-correction'); // Remover o efeito de pop
+
+            
+            // Type out the question on the front face
+            typeText('front-text', card.front);
+
+            // Update counter
+            cardCounterElement.textContent = `Card ${currentCardIndex + 1} of ${totalCards}`;
+            
+            // Update navigation button states
+            prevBtn.disabled = currentCardIndex === 0;
+            nextBtn.disabled = currentCardIndex === totalCards - 1;
+        }
+
+        function flipCard() {
+            // Stop any ongoing typing animation on the front
+            clearTimeout(typingTimeout);
+
+            flashcardElement.classList.toggle('flipped');
+
+            if (flashcardElement.classList.contains('flipped')) {
+                // When flipped to the back, start typing the correction
+                const card = flashcards[currentCardIndex];
+                
+                // 1. Instantly display the explanation text (which uses innerHTML for strong tags)
+                instantSetText('explanation-text', card.explanation);
+
+                // 2. Type out the correction with the pop effect applied after typing
+                typeText('back-text', card.back, 30);
+                
+                
+            } else {
+                // When flipped back to the front, remove back effects and re-type the question
+                cardBackElement.classList.remove('show-correction');
+                updateCardDisplay();
+            }
+        }
+
+        function goToNextCard() {
+            if (currentCardIndex < totalCards - 1) {
+                currentCardIndex++;
+                updateCardDisplay();
+            }
+        }
+
+        function goToPrevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                updateCardDisplay();
+            }
+        }
+
+        // --- Event Listeners ---
+
+        window.onload = function() {
+            updateCardDisplay();
+            
+            // Click card to flip
+            flashcardElement.addEventListener('click', flipCard);
+            
+            // Button controls
+            flipBtn.addEventListener('click', flipCard);
+            nextBtn.addEventListener('click', goToNextCard);
+            prevBtn.addEventListener('click', goToPrevCard);
+        };
+    </script>
+</body>
+</html>
